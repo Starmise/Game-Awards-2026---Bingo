@@ -70,12 +70,17 @@
     box-shadow: inset 0 0 0 1px var(--cell-line);
     font: 700 11px/1.12 "Inter", system-ui, sans-serif;
     text-align: center; cursor: pointer; overflow: hidden;
-    hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere;
+    hyphens: manual; -webkit-hyphens: manual; overflow-wrap: normal; word-break: normal;
     transition: transform .12s ease, background .2s ease, color .2s ease;
     user-select: none; -webkit-user-select: none;
   }
   .cell:active { transform: scale(.94); }
-  .cell .t { position: relative; z-index: 1; }
+  .cell .t { position: relative; z-index: 1; display: block; width: 100%; white-space: normal; }
+  @media (max-width: 380px) {
+    body { padding-left: 6px; padding-right: 6px; }
+    .board { gap: 3px; padding: 4px; }
+    .cell { padding: 2px; border-radius: 6px; }
+  }
   .cell.center {
     background: linear-gradient(160deg, #3a2a0c, #1f1708);
     box-shadow: inset 0 0 0 1.5px var(--gold);
@@ -270,14 +275,19 @@ state.layout.forEach((text, i) => {
   cells.push(b);
 });
 
+// Ajusta cada casilla: las palabras nunca se parten y todo el texto cabe dentro.
 function fitText() {
   cells.forEach(c => {
     const t = c.querySelector(".t");
-    let size = Math.min(13, c.clientWidth / 6.2);
+    const cs = getComputedStyle(c);
+    const padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+    const padY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+    const maxW = c.clientWidth - padX, maxH = c.clientHeight - padY;
+    const fits = () => t.scrollWidth <= maxW + 0.5 && t.offsetHeight <= maxH + 0.5;
+    let size = Math.min(14, c.clientWidth / 5.6);
     c.style.fontSize = size + "px";
-    while ((t.scrollHeight > c.clientHeight - 8 || t.scrollWidth > c.clientWidth - 6) && size > 7.5) {
-      size -= .5; c.style.fontSize = size + "px";
-    }
+    while (!fits() && size > 5) { size -= 0.25; c.style.fontSize = size + "px"; }
+    c.style.lineHeight = size < 9 ? "1.05" : "";
   });
 }
 
