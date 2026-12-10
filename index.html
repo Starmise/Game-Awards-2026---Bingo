@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0a0f">
+<title>Bingo · The Game Awards 2026</title>
+<meta name="claude:search" content="Interactive 5x5 bingo card for watching The Game Awards 2026 live. Tap squares as predictions happen during the show; completed rows, columns and diagonals glow and trigger a gold confetti celebration. Dark, gold-trimmed awards-night style, with a reshuffle button and marks saved on the device.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0b0a0f;
+    --panel: #16141d;
+    --cell: #1d1a26;
+    --cell-line: #2c2838;
+    --text: #efeae0;
+    --muted: #8f8899;
+    --gold: #e8b64c;
+    --gold-hi: #ffd987;
+    --gold-deep: #9a6d18;
+    --hit: #2b1f0a;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body {
+    font-family: "Inter", system-ui, sans-serif;
+    min-height: 100dvh;
+    padding: max(16px, env(safe-area-inset-top)) 12px max(20px, env(safe-area-inset-bottom));
+    background:
+      radial-gradient(120% 60% at 50% -10%, rgba(232,182,76,.18), transparent 60%),
+      var(--bg);
+  }
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+  .wrap { max-width: 560px; margin: 0 auto; }
+
+  header { text-align: center; margin-bottom: 14px; }
+  .kicker {
+    font-size: 11px; letter-spacing: .28em; text-transform: uppercase;
+    color: var(--gold); font-weight: 800;
+  }
+  h1 {
+    font-family: "Archivo Black", "Inter", sans-serif;
+    font-size: clamp(30px, 9vw, 46px);
+    line-height: .95; margin: 6px 0 0; letter-spacing: -.01em;
+  }
+  h1 span {
+    background: linear-gradient(180deg, var(--gold-hi), var(--gold) 55%, var(--gold-deep));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+
+  .status {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 13px; color: var(--muted); margin: 0 2px 8px; font-weight: 700;
+  }
+  .status b { color: var(--gold); }
+
+  .board {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px;
+    padding: 6px; border-radius: 14px;
+    background: linear-gradient(180deg, #221e2c, #15131b);
+    box-shadow: 0 0 0 1px rgba(232,182,76,.25), 0 20px 50px -20px rgba(0,0,0,.8);
+  }
+  .cell {
+    position: relative; aspect-ratio: 1 / 1;
+    display: flex; align-items: center; justify-content: center;
+    padding: 4px; border: 0; border-radius: 8px;
+    background: var(--cell); color: var(--text);
+    box-shadow: inset 0 0 0 1px var(--cell-line);
+    font: 700 11px/1.12 "Inter", system-ui, sans-serif;
+    text-align: center; cursor: pointer; overflow: hidden;
+    hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere;
+    transition: transform .12s ease, background .2s ease, color .2s ease;
+    user-select: none; -webkit-user-select: none;
+  }
+  .cell:active { transform: scale(.94); }
+  .cell .t { position: relative; z-index: 1; }
+  .cell.center {
+    background: linear-gradient(160deg, #3a2a0c, #1f1708);
+    box-shadow: inset 0 0 0 1.5px var(--gold);
+    color: var(--gold-hi); font-weight: 800;
+  }
+  .cell.on {
+    background: radial-gradient(circle at 50% 45%, #f7cf72, var(--gold) 55%, #b9851f);
+    color: #241703; box-shadow: inset 0 0 0 1px rgba(255,255,255,.25);
+  }
+  .cell.on::after {
+    content: ""; position: absolute; inset: 14%;
+    border: 2.5px solid rgba(36,23,3,.28); border-radius: 50%;
+  }
+  .cell.line { animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse {
+    0%,100% { box-shadow: inset 0 0 0 1px rgba(255,255,255,.25), 0 0 0 0 rgba(255,217,135,0); }
+    50%     { box-shadow: inset 0 0 0 2px #fff6dc, 0 0 14px 2px rgba(255,217,135,.55); }
+  }
+  .cell.pop { animation: pop .28s ease; }
+  @keyframes pop { 50% { transform: scale(1.08); } }
+
+  .actions { display: flex; gap: 8px; margin-top: 14px; }
+  .btn {
+    flex: 1; padding: 12px 10px; border-radius: 10px; border: 0;
+    font: 800 13px "Inter", sans-serif; cursor: pointer;
+    background: var(--panel); color: var(--text);
+    box-shadow: inset 0 0 0 1px var(--cell-line);
+  }
+  .btn.primary { background: var(--gold); color: #241703; box-shadow: none; }
+  .btn:active { transform: translateY(1px); }
+
+  .hint { text-align: center; color: var(--muted); font-size: 12px; margin-top: 12px; line-height: 1.4; }
+
+  /* Bingo overlay */
+  .overlay {
+    position: fixed; inset: 0; display: grid; place-items: center;
+    background: rgba(8,7,10,.72); backdrop-filter: blur(4px);
+    opacity: 0; pointer-events: none; transition: opacity .25s ease; z-index: 10;
+  }
+  .overlay.show { opacity: 1; pointer-events: auto; }
+  .overlay .card { text-align: center; padding: 24px; }
+  .overlay .big {
+    font-family: "Archivo Black", sans-serif; font-size: clamp(56px, 18vw, 120px);
+    line-height: 1; letter-spacing: -.02em;
+    background: linear-gradient(180deg, #fff3cf, var(--gold) 60%, var(--gold-deep));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    transform: scale(.6); transition: transform .4s cubic-bezier(.2,1.6,.4,1);
+  }
+  .overlay.show .big { transform: scale(1); }
+  .overlay .sub { color: var(--text); font-weight: 700; margin-top: 8px; }
+  .overlay .sub2 { color: var(--muted); font-size: 12px; margin-top: 18px; }
+  canvas#fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 11; }
+
+  /* Confirm sheet */
+  .sheet {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 12;
+    background: var(--panel); border-radius: 16px 16px 0 0;
+    padding: 18px 16px max(18px, env(safe-area-inset-bottom));
+    box-shadow: 0 -10px 40px rgba(0,0,0,.6);
+    transform: translateY(110%); transition: transform .25s ease;
+  }
+  .sheet.show { transform: none; }
+  .sheet p { margin: 0 0 14px; font-weight: 700; text-align: center; }
+  .sheet .actions { margin: 0; max-width: 560px; margin-inline: auto; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="kicker">The Game Awards 2026</div>
+    <h1><span>BINGO</span></h1>
+  </header>
+
+  <div class="status">
+    <div><b id="count">0</b>/25 marcadas</div>
+    <div id="lines">Sin línea todavía</div>
+  </div>
+
+  <div class="board" id="board" role="grid" aria-label="Cartón de bingo"></div>
+
+  <div class="actions">
+    <button class="btn" id="clear">Borrar marcas</button>
+    <button class="btn primary" id="shuffle">Nuevo cartón</button>
+  </div>
+  <p class="hint">Toca una casilla cuando pase. Tu cartón se guarda en este teléfono y cada quien que abra el link recibe uno revuelto distinto.</p>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="card">
+    <div class="big">¡BINGO!</div>
+    <div class="sub" id="overlaySub"></div>
+    <div class="sub2">Toca para seguir jugando</div>
+  </div>
+</div>
+<canvas id="fx"></canvas>
+
+<div class="sheet" id="sheet">
+  <p id="sheetMsg"></p>
+  <div class="actions">
+    <button class="btn" id="sheetNo">Cancelar</button>
+    <button class="btn primary" id="sheetYes">Sí</button>
+  </div>
+</div>
+
+<script>
+// ───────── Entradas ─────────
+const CENTER = "GTA 6 gana el GOTY";
+
+const ENTRIES = [
+  "Fallout 3 Remake",
+  "Trailer PS6",
+  "Trailer Okami 2",
+  "Control Resonant gana algún premio",
+  "Nuevo gacha",
+  "Tides of Annihilation",
+  "Elder Scrolls VI: Sentinel",
+  "Judas",
+  "Muppets",
+  "Momento cringe",
+  "Nueva consola",
+  "El venezolano usa una ocarina",
+  "Fortnite (no Droid Tycoon)",
+  "Gameplay de Iron Man",
+  "Nuevo contenido de GTA VI",
+  "Trailer de Nintendo",
+  "Shadow drop",
+  "Sandfall Interactive",
+  "Algo de Halo",
+  "Anuncio de HoYoverse",
+  "Anuncio de FromSoftware",
+  "RT17 Sexual/\u200BAdult Content",
+  "OD (Kojima)",
+  "Release date Stellar Blade: Blood Rain",
+];
+
+// ───────── Estado ─────────
+const KEY = "tga26-bingo-v1";
+const LINES = (() => {
+  const l = [];
+  for (let r = 0; r < 5; r++) l.push([0,1,2,3,4].map(c => r*5+c));
+  for (let c = 0; c < 5; c++) l.push([0,1,2,3,4].map(r => r*5+c));
+  l.push([0,6,12,18,24], [4,8,12,16,20]);
+  return l;
+})();
+
+function load() {
+  try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch { return null; }
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
+}
+function shuffled(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function newLayout() {
+  const s = shuffled(ENTRIES).slice(0, 24);
+  s.splice(12, 0, CENTER);
+  return s;
+}
+
+let state = load();
+// Si cambiaron las entradas, se arma un cartón nuevo pero se conservan las marcas que sigan existiendo.
+const valid = state && Array.isArray(state.layout) && state.layout.length === 25 &&
+  state.layout[12] === CENTER &&
+  state.layout.every(t => t === CENTER || ENTRIES.includes(t)) &&
+  ENTRIES.every(t => state.layout.includes(t));
+if (!valid) {
+  const prevMarked = new Set(state && state.marked ? state.marked : []);
+  state = { layout: newLayout(), marked: [] };
+  state.marked = state.layout.filter(t => prevMarked.has(t));
+  save();
+}
+let celebrated = 0;
+
+// ───────── Render ─────────
+const board = document.getElementById("board");
+const cells = [];
+
+state.layout.forEach((text, i) => {
+  const b = document.createElement("button");
+  b.className = "cell" + (i === 12 ? " center" : "");
+  b.setAttribute("role", "gridcell");
+  b.innerHTML = `<span class="t"></span>`;
+  b.querySelector(".t").textContent = text;
+  b.addEventListener("click", () => toggle(i));
+  board.appendChild(b);
+  cells.push(b);
+});
+
+function fitText() {
+  cells.forEach(c => {
+    const t = c.querySelector(".t");
+    let size = Math.min(13, c.clientWidth / 6.2);
+    c.style.fontSize = size + "px";
+    while ((t.scrollHeight > c.clientHeight - 8 || t.scrollWidth > c.clientWidth - 6) && size > 7.5) {
+      size -= .5; c.style.fontSize = size + "px";
+    }
+  });
+}
+
+function isOn(i) { return state.marked.includes(state.layout[i]); }
+
+function update(fromIndex) {
+  const on = cells.map((_, i) => isOn(i));
+  const done = LINES.filter(l => l.every(i => on[i]));
+  const inLine = new Set(done.flat());
+  cells.forEach((c, i) => {
+    c.classList.toggle("on", on[i]);
+    c.classList.toggle("line", inLine.has(i));
+    c.setAttribute("aria-pressed", on[i]);
+  });
+  document.getElementById("count").textContent = on.filter(Boolean).length;
+  document.getElementById("lines").textContent =
+    done.length === 0 ? "Sin línea todavía" :
+    done.length === 1 ? "1 línea" : `${done.length} líneas`;
+
+  if (fromIndex !== undefined && done.length > celebrated) {
+    const full = on.every(Boolean);
+    celebrate(full ? "¡Cartón lleno!" : done.length === 1 ? "Completaste una línea" : `Llevas ${done.length} líneas`);
+  }
+  celebrated = done.length;
+}
+
+function toggle(i) {
+  const t = state.layout[i];
+  const k = state.marked.indexOf(t);
+  if (k >= 0) state.marked.splice(k, 1); else state.marked.push(t);
+  cells[i].classList.remove("pop"); void cells[i].offsetWidth; cells[i].classList.add("pop");
+  if (navigator.vibrate) try { navigator.vibrate(12); } catch {}
+  save(); update(i);
+}
+
+// ───────── Celebración ─────────
+const overlay = document.getElementById("overlay");
+overlay.addEventListener("click", () => overlay.classList.remove("show"));
+function celebrate(msg) {
+  document.getElementById("overlaySub").textContent = msg;
+  overlay.classList.add("show");
+  if (navigator.vibrate) try { navigator.vibrate([40, 60, 120]); } catch {}
+  confetti();
+}
+
+const fx = document.getElementById("fx");
+const ctx = fx.getContext("2d");
+let parts = [], raf = null;
+function confetti() {
+  const dpr = window.devicePixelRatio || 1;
+  fx.width = innerWidth * dpr; fx.height = innerHeight * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const colors = ["#ffd987", "#e8b64c", "#fff3cf", "#b9851f", "#ffffff"];
+  for (let n = 0; n < 160; n++) {
+    parts.push({
+      x: innerWidth / 2, y: innerHeight * .42,
+      vx: (Math.random() - .5) * 14, vy: -Math.random() * 13 - 3,
+      r: Math.random() * 6 + 3, rot: Math.random() * 6, vr: (Math.random() - .5) * .4,
+      c: colors[n % colors.length], life: 0
+    });
+  }
+  if (!raf) tick();
+}
+function tick() {
+  ctx.clearRect(0, 0, innerWidth, innerHeight);
+  parts.forEach(p => {
+    p.vy += .32; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.rot += p.vr; p.life++;
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+    ctx.fillStyle = p.c; ctx.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2);
+    ctx.restore();
+  });
+  parts = parts.filter(p => p.y < innerHeight + 20 && p.life < 400);
+  raf = parts.length ? requestAnimationFrame(tick) : (ctx.clearRect(0, 0, innerWidth, innerHeight), null);
+}
+
+// ───────── Botones ─────────
+const sheet = document.getElementById("sheet");
+let pending = null;
+function ask(msg, fn) {
+  document.getElementById("sheetMsg").textContent = msg;
+  pending = fn; sheet.classList.add("show");
+}
+document.getElementById("sheetNo").onclick = () => { sheet.classList.remove("show"); pending = null; };
+document.getElementById("sheetYes").onclick = () => { sheet.classList.remove("show"); pending && pending(); pending = null; };
+
+document.getElementById("clear").onclick = () => ask("¿Borrar todas las marcas?", () => {
+  state.marked = []; save(); update();
+});
+document.getElementById("shuffle").onclick = () => ask("¿Revolver un cartón nuevo? Se borran las marcas.", () => {
+  state = { layout: newLayout(), marked: [] }; save();
+  state.layout.forEach((t, i) => cells[i].querySelector(".t").textContent = t);
+  fitText(); update();
+});
+
+update();
+fitText();
+addEventListener("resize", fitText);
+document.fonts && document.fonts.ready.then(fitText);
+</script>
+</body>
+</html>
